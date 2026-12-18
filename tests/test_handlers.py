@@ -2,6 +2,9 @@ from itertools import product
 
 import pytest
 
+from pizza_bot.catalog import PIZZAS as PIZZA_CATALOG
+from pizza_bot.handlers.drink import DrinkChoiceHandler
+from pizza_bot.handlers.pizza import PizzaChoiceHandler
 from pizza_bot.models import CallbackQuery, Message, Update
 
 PIZZAS = {
@@ -36,6 +39,38 @@ async def click(
         )
     )
     return messenger.events
+
+
+async def test_shared_callback_code_routes_by_saved_order_state(
+    dispatcher, messenger, service, monkeypatch
+):
+    monkeypatch.setitem(PIZZA_CATALOG, "cola", "Пицца Кола")
+    pizza = PizzaChoiceHandler(messenger, service)
+    drink = DrinkChoiceHandler(messenger, service)
+    shared = Update(
+        2, callback_query=CallbackQuery("cola", 77, "cola", Message(10, 123, 999))
+    )
+
+    assert not pizza.can_handle(shared)
+    assert not drink.can_handle(shared)
+
+    await dispatcher.dispatch(Update(1, message=Message(10, 1, 77, "/start")))
+    assert pizza.can_handle(shared)
+    assert not drink.can_handle(shared)
+    await dispatcher.dispatch(shared)
+    assert service.get(77).state == "size"
+    assert not pizza.can_handle(shared)
+    assert not drink.can_handle(shared)
+
+    await click(dispatcher, messenger, service, 77, 10, "large")
+    assert not pizza.can_handle(shared)
+    assert drink.can_handle(shared)
+    events = await click(dispatcher, messenger, service, 77, 10, "cola")
+
+    assert [event[0] for event in events] == ["delete", "send", "answer"]
+    assert "Пицца: Пицца Кола" in events[1][2]
+    assert "Напиток: Кола" in events[1][2]
+    assert service.get(77).state == "summary"
 
 
 @pytest.mark.parametrize("pizza,size,drink", list(product(PIZZAS, SIZES, DRINKS)))

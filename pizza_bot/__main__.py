@@ -5,13 +5,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pizza_bot.config import Config
 from pizza_bot.dispatcher import Dispatcher
 from pizza_bot.errors import TelegramApiError
-from pizza_bot.handlers import (
-    DrinkChoiceHandler,
-    PizzaChoiceHandler,
-    SizeChoiceHandler,
-    StartHandler,
-    UnknownCallbackHandler,
-)
+from pizza_bot.handlers.drink import DrinkChoiceHandler
+from pizza_bot.handlers.pizza import PizzaChoiceHandler
+from pizza_bot.handlers.size import SizeChoiceHandler
+from pizza_bot.handlers.start import StartHandler
+from pizza_bot.handlers.unknown_callback import UnknownCallbackHandler
 from pizza_bot.messenger import Messenger
 from pizza_bot.polling import LongPolling
 from pizza_bot.service import OrderService
@@ -26,7 +24,7 @@ def create_dispatcher(messenger: Messenger, service: OrderService) -> Dispatcher
             PizzaChoiceHandler(messenger, service),
             SizeChoiceHandler(messenger, service),
             DrinkChoiceHandler(messenger, service),
-            UnknownCallbackHandler(messenger),
+            UnknownCallbackHandler(messenger, service),
         )
     )
 

@@ -1,5 +1,7 @@
 **
 !pizza_bot/
 !pizza_bot/*.py
+!pizza_bot/handlers/
+!pizza_bot/handlers/*.py
 !pyproject.toml
 !Dockerfile
